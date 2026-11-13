@@ -7,6 +7,7 @@
 #define DLI_CUDA_DRIVER_H_
 
 #include <cstddef>
+#include <mutex>
 #include <string>
 
 namespace dli {
@@ -64,7 +65,15 @@ class CudaAotKernel {
               unsigned threads_per_block, void* stream = nullptr);
 
  private:
-  /// Loads the module and resolves the function once; no-op if already loaded.
+  /**
+   * @brief Loads the module and resolves the function once; no-op if already loaded.
+   *
+   * Thread-safe. Kernels that need more than the default 48 KiB of dynamic shared memory get the
+   * per-function limit raised before their first launch.
+   *
+   * @throws std::runtime_error If the driver is unavailable, the cubin is empty, the shared
+   *     memory request does not fit an int, or a driver call fails.
+   */
   void load();
 
   /// Entry-point symbol name (borrowed).
@@ -75,6 +84,8 @@ class CudaAotKernel {
   std::size_t cubin_size_;
   /// Dynamic shared memory per block, in bytes.
   unsigned shared_memory_bytes_;
+  /// Makes load() run once even when several threads launch the kernel first.
+  std::once_flag load_once_;
   /// CUmodule handle; null until load() succeeds.
   void* module_ = nullptr;
   /// CUfunction handle; null until load() succeeds.
