@@ -393,7 +393,13 @@ def default_specs() -> list[AotSpec]:
                     ),
                 )
             )
-    for head_dim, seq, pairs in ((2, 1, 1), (2, 2, 1), (128, 1, 64), (128, 128, 64)):
+    for head_dim, seq, pairs in (
+        (2, 1, 1),
+        (2, 2, 1),
+        (128, 1, 64),
+        (128, 128, 64),
+        (256, 1, 32),
+    ):
         specs.append(
             AotSpec(
                 f"rotary_d{head_dim}_s{seq}_p{pairs}",
@@ -406,6 +412,7 @@ def default_specs() -> list[AotSpec]:
                     "*fp32",
                     "*fp32",
                     "*fp32",
+                    "i32",
                     "i32",
                     "i32",
                     str(head_dim),
@@ -487,6 +494,7 @@ CPP_TEMPLATE = r"""
 #include "dli/utils.h"
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
