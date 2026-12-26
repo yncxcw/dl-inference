@@ -1,7 +1,7 @@
 """Python bindings for the dl-inference (DLI) runtime.
 
-Re-exports the native ``Engine``, ``Graph`` and ``load_weights`` entry points
-from the compiled ``_dli_native`` extension.
+Re-exports the native ``Engine``, ``ExecutionState``, ``Graph`` and
+``load_weights`` entry points from the compiled ``_dli_native`` extension.
 """
 
 from __future__ import annotations
@@ -10,6 +10,6 @@ from __future__ import annotations
 # extension, which links against them.
 import torch as _torch  # noqa: F401
 
-from ._dli_native import Engine, Graph, load_weights
+from ._dli_native import Engine, ExecutionState, Graph, load_weights
 
-__all__ = ["Engine", "Graph", "load_weights"]
+__all__ = ["Engine", "ExecutionState", "Graph", "load_weights"]
