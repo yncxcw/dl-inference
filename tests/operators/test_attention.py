@@ -27,6 +27,26 @@ class AttentionOperatorNumericsTest(unittest.TestCase):
         expected = torch.softmax(scores.masked_fill(~mask, float("-inf")), dim=-1) @ v
         assert_close(self, actual, expected)
 
+    def test_head_dim_128_decode_uses_opted_in_shared_memory(self) -> None:
+        """Verifies head_dim 128 decode, which needs over 48 KiB of shared memory, matches PyTorch.
+
+        The kernel launches only after the runtime raises its dynamic shared-memory limit.
+        """
+        generator = torch.Generator().manual_seed(29)
+        # Triton's dot products round their inputs to TF32. Halving q and k keeps that error well
+        # inside the 1e-3 tolerance.
+        q = 0.5 * torch.randn(1, 2, 1, 128, generator=generator)
+        k = 0.5 * torch.randn(1, 2, 128, 128, generator=generator)
+        v = torch.randn(1, 2, 128, 128, generator=generator)
+
+        actual = run_operator("attention", {"q": q, "k": k, "v": v}, attrs={"causal": False})[
+            "output"
+        ]
+
+        scores = (q @ k.transpose(-1, -2)) / math.sqrt(q.shape[-1])
+        expected = torch.softmax(scores, dim=-1) @ v
+        assert_close(self, actual, expected)
+
 
 if __name__ == "__main__":
     unittest.main()
